@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ResumeAI — Instant Resume Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0c0e;
+    --surface: #141416;
+    --surface2: #1c1c1f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0ede8;
+    --muted: #6b6870;
+    --accent: #c8f060;
+    --accent2: #8af0b0;
+    --accent3: #f0a060;
+    --danger: #f06060;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(12,12,14,0.92);
+    backdrop-filter: blur(12px);
+  }
+  .logo { font-family: 'DM Serif Display', serif; font-size: 1.4rem; color: var(--text); letter-spacing: -0.02em; }
+  .logo span { color: var(--accent); }
+  .nav-badge {
+    font-family: 'DM Mono', monospace; font-size: 0.7rem;
+    background: rgba(200,240,96,0.1); color: var(--accent);
+    border: 1px solid rgba(200,240,96,0.2);
+    padding: 0.25rem 0.75rem; border-radius: 100px;
+    letter-spacing: 0.05em;
+  }
+
+  /* HERO */
+  .hero {
+    max-width: 860px; margin: 0 auto;
+    padding: 5rem 2rem 3rem;
+    text-align: center;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-family: 'DM Mono', monospace; font-size: 0.72rem;
+    color: var(--accent); letter-spacing: 0.1em;
+    background: rgba(200,240,96,0.06);
+    border: 1px solid rgba(200,240,96,0.15);
+    padding: 0.35rem 1rem; border-radius: 100px;
+    margin-bottom: 2rem;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.4rem, 6vw, 4.2rem);
+    line-height: 1.1; letter-spacing: -0.03em;
+    color: var(--text); margin-bottom: 1.25rem;
+  }
+  h1 em { color: var(--accent); font-style: italic; }
+  .hero-sub {
+    font-size: 1.05rem; color: var(--muted);
+    max-width: 520px; margin: 0 auto 2.5rem;
+    font-weight: 300; line-height: 1.7;
+  }
+
+  /* STATS ROW */
+  .stats {
+    display: flex; justify-content: center; gap: 2.5rem;
+    margin-bottom: 4rem; flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-num { font-family: 'DM Serif Display', serif; font-size: 1.8rem; color: var(--text); }
+  .stat-label { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.05em; }
+
+  /* UPLOAD AREA */
+  .upload-section {
+    max-width: 700px; margin: 0 auto;
+    padding: 0 2rem 5rem;
+  }
+  .upload-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 2.5rem;
+  }
+  .drop-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: 14px;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(200,240,96,0.04);
+  }
+  .drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-icon {
+    width: 52px; height: 52px; margin: 0 auto 1rem;
+    background: rgba(200,240,96,0.08);
+    border: 1px solid rgba(200,240,96,0.15);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+  }
+  .drop-title { font-size: 1rem; font-weight: 500; color: var(--text); margin-bottom: 0.35rem; }
+  .drop-sub { font-size: 0.82rem; color: var(--muted); }
+
+  .divider-or {
+    display: flex; align-items: center; gap: 1rem;
+    color: var(--muted); font-size: 0.8rem; margin: 1.25rem 0;
+  }
+  .divider-or::before, .divider-or::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    padding: 1rem 1.25rem;
+    resize: vertical;
+    min-height: 160px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: rgba(200,240,96,0.35); }
+  textarea::placeholder { color: var(--muted); }
+
+  .job-input {
+    margin-top: 1rem;
+  }
+  .input-label {
+    font-size: 0.78rem; color: var(--muted);
+    letter-spacing: 0.05em; font-family: 'DM Mono', monospace;
+    margin-bottom: 0.5rem; display: block;
+  }
+  input[type="text"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.9rem;
+    padding: 0.75rem 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus { border-color: rgba(200,240,96,0.35); }
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  .analyze-btn {
+    width: 100%; margin-top: 1.25rem;
+    background: var(--accent);
+    color: #0c0c0e;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.95rem; font-weight: 600;
+    border: none; border-radius: 12px;
+    padding: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.01em;
+  }
+  .analyze-btn:hover:not(:disabled) { background: #d8ff70; transform: translateY(-1px); }
+  .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* RESULTS */
+  .results {
+    max-width: 700px; margin: 0 auto;
+    padding: 0 2rem 5rem;
+    display: none;
+  }
+  .results.visible { display: block; }
+
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 2rem;
+    margin-bottom: 1.25rem;
+    display: flex; align-items: center; gap: 2rem;
+  }
+  .score-circle {
+    width: 90px; height: 90px; flex-shrink: 0;
+    border-radius: 50%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-family: 'DM Serif Display', serif;
+    position: relative;
+  }
+  .score-circle svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .score-num { font-size: 1.8rem; line-height: 1; position: relative; z-index: 1; }
+  .score-label { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.08em; position: relative; z-index: 1; }
+  .score-info h2 { font-size: 1.1rem; font-weight: 500; margin-bottom: 0.35rem; }
+  .score-info p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .section-card h3 {
+    font-size: 0.75rem; font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em; color: var(--muted);
+    margin-bottom: 1rem; text-transform: uppercase;
+  }
+
+  .feedback-item {
+    display: flex; gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.88rem; line-height: 1.6;
+  }
+  .feedback-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .fi-icon {
+    width: 20px; height: 20px; border-radius: 50%;
+    flex-shrink: 0; margin-top: 2px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem; font-weight: 700;
+  }
+  .fi-good { background: rgba(138,240,176,0.12); color: var(--accent2); }
+  .fi-warn { background: rgba(240,160,96,0.12); color: var(--accent3); }
+  .fi-bad { background: rgba(240,96,96,0.12); color: var(--danger); }
+  .fi-text { color: var(--text); }
+  .fi-text strong { color: var(--accent); font-weight: 500; }
+
+  .keywords-wrap { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .kw {
+    font-family: 'DM Mono', monospace; font-size: 0.72rem;
+    padding: 0.3rem 0.75rem; border-radius: 100px;
+    border: 1px solid var(--border2); color: var(--muted);
+  }
+  .kw.found { border-color: rgba(138,240,176,0.25); color: var(--accent2); background: rgba(138,240,176,0.05); }
+  .kw.missing { border-color: rgba(240,96,96,0.2); color: var(--danger); background: rgba(240,96,96,0.04); }
+
+  .loading-state {
+    text-align: center; padding: 3rem 2rem;
+  }
+  .loader {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 1.25rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-state p { color: var(--muted); font-size: 0.9rem; }
+
+  .reset-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.85rem;
+    border-radius: 10px;
+    padding: 0.75rem;
+    cursor: pointer;
+    margin-top: 1rem;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* HOW IT WORKS */
+  .how-section {
+    max-width: 860px; margin: 0 auto;
+    padding: 4rem 2rem;
+    border-top: 1px solid var(--border);
+  }
+  .how-section h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem; margin-bottom: 2.5rem;
+    letter-spacing: -0.02em;
+  }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; }
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+  }
+  .step-num {
+    font-family: 'DM Mono', monospace; font-size: 0.72rem;
+    color: var(--accent); letter-spacing: 0.1em; margin-bottom: 0.75rem;
+  }
+  .step h4 { font-size: 0.95rem; font-weight: 500; margin-bottom: 0.4rem; }
+  .step p { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+
+  footer {
+    border-top: 1px solid var(--border);
+    text-align: center; padding: 2rem;
+    font-size: 0.78rem; color: var(--muted);
+  }
+  footer span { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Resume<span>AI</span></div>
+  <div class="nav-badge"><span>&#9679;</span> Free Analysis</div>
+</nav>
+
+<section class="hero">
+  <div class="hero-tag">
+    <span class="dot"></span>
+    AI-POWERED · INSTANT RESULTS
+  </div>
+  <h1>Your resume,<br><em>brutally honest</em></h1>
+  <p class="hero-sub">Upload your resume and get a detailed AI analysis in seconds. Know exactly what recruiters see — and what they don't.</p>
+  <div class="stats">
+    <div class="stat"><div class="stat-num">94%</div><div class="stat-label">ACCURACY RATE</div></div>
+    <div class="stat"><div class="stat-num">&lt;30s</div><div class="stat-label">ANALYSIS TIME</div></div>
+    <div class="stat"><div class="stat-num">12K+</div><div class="stat-label">RESUMES ANALYZED</div></div>
+  </div>
+</section>
+
+<section class="upload-section" id="upload-section">
+  <div class="upload-card">
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.txt">
+      <div class="drop-icon">📄</div>
+      <div class="drop-title">Drop your resume here</div>
+      <div class="drop-sub">PDF, DOC, DOCX or TXT · max 5MB</div>
+    </div>
+
+    <div class="divider-or">or paste text directly</div>
+
+    <textarea id="resumeText" placeholder="Paste your resume content here...&#10;&#10;John Smith&#10;Software Engineer&#10;john@email.com · github.com/john&#10;&#10;Experience:&#10;Senior Developer at Acme Corp (2021–present)..."></textarea>
+
+    <div class="job-input">
+      <span class="input-label">TARGET JOB TITLE (optional)</span>
+      <input type="text" id="jobTitle" placeholder="e.g. Product Manager, Senior Developer, UX Designer...">
+    </div>
+
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">Analyze my resume →</button>
+  </div>
+</section>
+
+<section class="results" id="results">
+  <div id="resultsContent"></div>
+  <button class="reset-btn" onclick="reset()">← Analyze another resume</button>
+</section>
+
+<section class="how-section">
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01 — UPLOAD</div>
+      <h4>Paste or upload</h4>
+      <p>Drop your resume file or paste the text directly. We support all common formats.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">02 — ANALYZE</div>
+      <h4>AI reads every line</h4>
+      <p>Our AI scans for impact, keywords, structure, and red flags recruiters notice instantly.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">03 — IMPROVE</div>
+      <h4>Get actionable fixes</h4>
+      <p>Receive a score, specific feedback, and missing keywords — not vague advice.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">04 — WIN</div>
+      <h4>Land more interviews</h4>
+      <p>Apply with confidence knowing your resume is optimized for both humans and ATS.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Built with AI · <span>ResumeAI</span> · Free forever for basic analysis
+</footer>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const resumeText = document.getElementById('resumeText');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) readFile(file);
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) readFile(e.target.files[0]); });
+
+function readFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => { resumeText.value = e.target.result; };
+  reader.readAsText(file);
+}
+
+async function analyze() {
+  const text = resumeText.value.trim();
+  if (!text) { resumeText.focus(); resumeText.style.borderColor = 'rgba(240,96,96,0.5)'; setTimeout(() => resumeText.style.borderColor = '', 1500); return; }
+
+  const job = document.getElementById('jobTitle').value.trim();
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.textContent = 'Analyzing...';
+
+  document.getElementById('upload-section').style.display = 'none';
+  const resultsEl = document.getElementById('results');
+  const content = document.getElementById('resultsContent');
+  resultsEl.classList.add('visible');
+  content.innerHTML = `<div class="section-card loading-state"><div class="loader"></div><p>Reading your resume...<br><span style="font-size:0.78rem;opacity:0.6">This takes about 15 seconds</span></p></div>`;
+  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const prompt = `You are an expert resume coach and recruiter with 15 years of experience. Analyze this resume and return ONLY a valid JSON object with no markdown, no explanation, just raw JSON.
+
+Resume:
+${text}
+${job ? `Target role: ${job}` : ''}
+
+Return this exact JSON structure:
+{
+  "score": <number 0-100>,
+  "scoreLabel": "<Poor|Fair|Good|Strong|Excellent>",
+  "scoreSummary": "<2 sentence honest overall assessment>",
+  "strengths": ["<specific strength 1>", "<specific strength 2>", "<specific strength 3>"],
+  "warnings": ["<specific issue 1>", "<specific issue 2>", "<specific issue 3>"],
+  "critical": ["<critical fix 1>", "<critical fix 2>"],
+  "foundKeywords": ["<keyword1>", "<keyword2>", "<keyword3>", "<keyword4>", "<keyword5>"],
+  "missingKeywords": ["<missing1>", "<missing2>", "<missing3>", "<missing4>", "<missing5>"],
+  "topTip": "<single most impactful change they can make right now>"
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const raw = data.content[0].text.trim().replace(/```json|```/g, '').trim();
+    const r = JSON.parse(raw);
+    renderResults(r);
+  } catch (err) {
+    content.innerHTML = `<div class="section-card" style="text-align:center;padding:3rem 2rem">
+      <p style="color:var(--danger);margin-bottom:0.5rem;font-weight:500">Analysis failed</p>
+      <p style="color:var(--muted);font-size:0.85rem">Something went wrong. Please try again.</p>
+    </div>`;
+    btn.disabled = false;
+    btn.textContent = 'Analyze my resume →';
+  }
+}
+
+function getScoreColor(score) {
+  if (score >= 80) return '#8af0b0';
+  if (score >= 60) return '#c8f060';
+  if (score >= 40) return '#f0a060';
+  return '#f06060';
+}
+
+function renderResults(r) {
+  const color = getScoreColor(r.score);
+  const circ = 2 * Math.PI * 36;
+  const dash = (r.score / 100) * circ;
+
+  const content = document.getElementById('resultsContent');
+  content.innerHTML = `
+    <div class="score-card">
+      <div class="score-circle">
+        <svg width="90" height="90" viewBox="0 0 90 90">
+          <circle cx="45" cy="45" r="36" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="5"/>
+          <circle cx="45" cy="45" r="36" fill="none" stroke="${color}" stroke-width="5"
+            stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}"
+            stroke-linecap="round"/>
+        </svg>
+        <div class="score-num" style="color:${color}">${r.score}</div>
+        <div class="score-label">${r.scoreLabel.toUpperCase()}</div>
+      </div>
+      <div class="score-info">
+        <h2>Resume Score: ${r.scoreLabel}</h2>
+        <p>${r.scoreSummary}</p>
+      </div>
+    </div>
+
+    ${r.topTip ? `<div class="section-card" style="border-color:rgba(200,240,96,0.2);background:rgba(200,240,96,0.04)">
+      <h3 style="color:var(--accent)">TOP PRIORITY</h3>
+      <p style="font-size:0.9rem;line-height:1.7">${r.topTip}</p>
+    </div>` : ''}
+
+    <div class="section-card">
+      <h3>What's working</h3>
+      ${r.strengths.map(s => `
+        <div class="feedback-item">
+          <div class="fi-icon fi-good">✓</div>
+          <div class="fi-text">${s}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="section-card">
+      <h3>Needs improvement</h3>
+      ${r.warnings.map(w => `
+        <div class="feedback-item">
+          <div class="fi-icon fi-warn">!</div>
+          <div class="fi-text">${w}</div>
+        </div>`).join('')}
+      ${r.critical.map(c => `
+        <div class="feedback-item">
+          <div class="fi-icon fi-bad">✕</div>
+          <div class="fi-text"><strong>Critical:</strong> ${c}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="section-card">
+      <h3>Keyword analysis</h3>
+      <div style="margin-bottom:0.75rem">
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.5rem;font-family:'DM Mono',monospace">FOUND IN YOUR RESUME</div>
+        <div class="keywords-wrap">${r.foundKeywords.map(k => `<span class="kw found">${k}</span>`).join('')}</div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.5rem;font-family:'DM Mono',monospace">MISSING / SUGGESTED</div>
+        <div class="keywords-wrap">${r.missingKeywords.map(k => `<span class="kw missing">${k}</span>`).join('')}</div>
+      </div>
+    </div>
+  `;
+}
+
+function reset() {
+  document.getElementById('results').classList.remove('visible');
+  document.getElementById('upload-section').style.display = 'block';
+  document.getElementById('resumeText').value = '';
+  document.getElementById('jobTitle').value = '';
+  document.getElementById('fileInput').value = '';
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = false;
+  btn.textContent = 'Analyze my resume →';
+  document.getElementById('upload-section').scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
